@@ -1,78 +1,24 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Button } from "../ui/button";
-import { ScrollArea } from "../ui/scroll-area";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n/I18nProvider";
 
-interface Category {
-  id: string;
-  name: string;
-  icon?: React.ReactNode;
-}
+const categories = ["all", "appetizers", "pasta", "pizza", "main-courses", "sides", "desserts", "drinks", "sandwiches", "specials"];
 
 interface MenuCategoryFilterProps {
-  categories?: Category[];
-  activeCategory?: string;
-  onCategoryChange?: (categoryId: string) => void;
+  activeCategory: string;
+  onCategoryChange: (categoryId: string) => void;
 }
 
-const MenuCategoryFilter = ({
-  categories,
-  activeCategory = "all",
-  onCategoryChange = () => {},
-}: MenuCategoryFilterProps) => {
+export default function MenuCategoryFilter({ activeCategory, onCategoryChange }: MenuCategoryFilterProps) {
   const { t } = useI18n();
-  const resolvedCategories = useMemo(
-    () =>
-      categories ?? [
-        { id: "all", name: t("menu.category.all") },
-        { id: "appetizers", name: t("menu.category.appetizers") },
-        { id: "pasta", name: t("menu.category.pasta") },
-        { id: "pizza", name: t("menu.category.pizza") },
-        { id: "main-courses", name: t("menu.category.main-courses") },
-        { id: "sides", name: t("menu.category.sides") },
-        { id: "desserts", name: t("menu.category.desserts") },
-        { id: "drinks", name: t("menu.category.drinks") },
-        { id: "sandwiches", name: t("menu.category.sandwiches") },
-        { id: "specials", name: t("menu.category.specials") },
-      ],
-    [categories, t],
-  );
-
-  const [selectedCategory, setSelectedCategory] = useState(activeCategory);
-
-  useEffect(() => {
-    setSelectedCategory(activeCategory);
-  }, [activeCategory]);
-
   return (
-    <ScrollArea className="w-full min-w-0 max-w-full">
-      <div className="flex w-max min-w-full gap-1.5 pb-1 lg:justify-end">
-        {resolvedCategories.map((category) => {
-          const selected = selectedCategory === category.id;
-
-          return (
-            <Button
-              key={category.id}
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setSelectedCategory(category.id);
-                onCategoryChange(category.id);
-              }}
-              className={
-                selected
-                  ? "h-9 shrink-0 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
-                  : "h-9 shrink-0 rounded-full px-3.5 text-xs font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-              }
-            >
-              {category.icon && <span className="mr-2">{category.icon}</span>}
-              {category.name}
-            </Button>
-          );
-        })}
-      </div>
-    </ScrollArea>
+    <div role="group" aria-label={t("menu.categoriesLabel")} className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-color:#8c6b4e_transparent] [scrollbar-width:thin] sm:flex-wrap">
+      {categories.map((id) => (
+        <button key={id} type="button" aria-pressed={activeCategory === id} onClick={() => onCategoryChange(id)}
+          className={cn("min-h-11 shrink-0 rounded-full border px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+            activeCategory === id ? "border-[#ebbd85] bg-[#ebbd85] font-semibold text-[#2a1b14]" : "border-white/15 text-muted-foreground hover:border-white/40 hover:text-foreground")}>
+          {t(`menu.category.${id}`)}
+        </button>
+      ))}
+    </div>
   );
-};
-
-export default MenuCategoryFilter;
+}

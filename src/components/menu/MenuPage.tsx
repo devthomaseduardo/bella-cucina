@@ -9,14 +9,14 @@ import Footer from "@/components/layout/Footer";
 
 const MenuPageContent = () => {
   return (
-    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-background">
+    <div className="min-h-screen w-full min-w-0 bg-background">
       <StickySiteNav />
 
-      <main className="min-w-0 pt-20 sm:pt-24">
-        <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
+      <main className="min-w-0 pt-[4.5rem] lg:pt-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Link
             to="/menu"
-            className="group inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground transition hover:text-foreground"
+            className="group inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden />
             Voltar ao início

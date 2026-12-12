@@ -48,7 +48,7 @@ const signals = [
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const HeroSection = ({
-  backgroundImage = "https://images.unsplash.com/photo-1588013273468-315fd88ea34c",
+  backgroundImage = encodeURI(`${import.meta.env.BASE_URL}banner(3).png`),
   sideImage = "https://images.unsplash.com/photo-1563379926898-05f4575a45d8",
   sideImageLabel = "Spaghetti alle vongole",
   eyebrow = "Trattoria contemporânea",
@@ -77,21 +77,21 @@ const HeroSection = ({
         aria-hidden
       />
 
-      <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-screen-2xl items-end gap-10 px-5 pb-28 pt-24 sm:px-6 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:pb-16 lg:pt-28">
+      <div className="relative z-10 mx-auto grid max-w-screen-2xl items-end gap-10 px-5 pb-12 pt-20 sm:px-6 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:pb-16 lg:pt-28">
         <div>
           {/* Phones: the dish leads, as a card above the headline. */}
           <motion.figure
             {...enter(0)}
-            className="relative mb-8 overflow-hidden rounded-[1.75rem] lg:hidden"
+            className="relative mb-5 overflow-hidden rounded-2xl lg:hidden"
           >
             <img
               src={heroUrl(backgroundImage, 800, 640)}
               srcSet={`${heroUrl(backgroundImage, 800, 640)} 1x, ${heroUrl(backgroundImage, 1200, 960)} 2x`}
               width={800}
               height={640}
-              alt="Spaghetti alla carbonara com Parmigiano Reggiano"
+              alt=""
               decoding="async"
-              className="aspect-[5/4] w-full object-cover"
+              className="aspect-[2/1] max-h-56 w-full object-cover"
               {...{ fetchpriority: "high" }}
             />
             <figcaption className="absolute bottom-3 left-3 rounded-full border border-white/15 bg-black/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-white/85 backdrop-blur-md">
@@ -109,7 +109,7 @@ const HeroSection = ({
 
           <motion.h1
             {...enter(0.05)}
-            className="mt-5 font-display text-[clamp(3.75rem,13vw,9rem)] leading-[0.86] tracking-[-0.03em] text-white"
+            className="mt-4 font-display text-[clamp(3.25rem,12vw,9rem)] leading-[0.86] tracking-[-0.03em] text-white"
           >
             Bella
             <span className="block italic text-[hsl(var(--accent))]">Cucina</span>
@@ -122,11 +122,11 @@ const HeroSection = ({
             {subtitle}
           </motion.p>
 
-          <motion.div {...enter(0.22)} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <motion.div {...enter(0.22)} className="mt-6 flex flex-wrap gap-3 sm:items-center">
             <Button
               size="lg"
               onClick={onCtaClick}
-              className="shadow-[0_18px_50px_-20px_hsl(var(--primary))] hover:shadow-[0_22px_60px_-18px_hsl(var(--primary))]"
+              className="rounded-md bg-[#a33225] text-white hover:bg-[#84291e]"
             >
               {ctaText}
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -188,7 +188,7 @@ const HeroSection = ({
             sizes="(min-width: 1024px) 45vw, 100vw"
             width={1200}
             height={1500}
-            alt="Spaghetti alla carbonara com Parmigiano Reggiano"
+            alt=""
             decoding="async"
             className="h-full w-full rounded-[2rem] object-cover shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]"
             {...{ fetchpriority: "high" }}

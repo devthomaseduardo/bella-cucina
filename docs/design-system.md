@@ -12,6 +12,13 @@ Este é o guia **específico** do projeto. As regras universais (leis de UX, con
 **Público e contexto:** cliente sentado à mesa, no celular, com uma mão livre e luz baixa. Fora do restaurante: quem procura onde jantar ou quer reservar.
 **Ação principal:** no site, **Reservar mesa**; no cardápio, **Adicionar ao pedido**; no carrinho, **Enviar pedido**.
 
+### Entrada, cardápio e carrinho
+
+- A entrada usa creme e uma foto do salão. Ela oferece cardápio e reserva imediatamente; mudar o idioma é opcional.
+- No cardápio, a busca e as categorias ficam antes da lista. No celular, só a faixa das categorias desliza na horizontal; os pratos têm foto menor, nome, preço e botões separados. No desktop, os pratos continuam em grade.
+- O carrinho mantém o total e a ação principal fora da área de rolagem. Sem Supabase, o botão diz **Simular pedido** e a confirmação deixa claro que a cozinha não recebeu nada.
+- Nas novas ações principais, usamos branco sobre vermelho escuro (`#a33225`), diferente do vermelho usado para destaques no tema.
+
 ---
 
 ## 1. Leis de UX no projeto

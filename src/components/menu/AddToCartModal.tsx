@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -33,6 +34,9 @@ const AddToCartModal: React.FC<AddToCartModalProps> = ({ open, onOpenChange, ite
   const [notes, setNotes] = useState("");
   const [itemCustomerName, setItemCustomerName] = useState("");
   const [addedToCart, setAddedToCart] = useState(false);
+  const addedRef = useRef(false);
+  const closeTimer = useRef<number>();
+  const modalTitle = useRef<HTMLHeadingElement>(null);
   const { addItem, customerName } = useCart();
   const { t } = useI18n();
   const categoryLabel = t(`menu.category.${item.category}`);
@@ -43,38 +47,48 @@ const AddToCartModal: React.FC<AddToCartModalProps> = ({ open, onOpenChange, ite
       setQuantity(1);
       setNotes("");
       setItemCustomerName(customerName || "");
+      addedRef.current = false;
       setAddedToCart(false);
     }
+    return () => window.clearTimeout(closeTimer.current);
   }, [customerName, open]);
 
   const handleAddToCart = () => {
+    if (addedRef.current) return;
+    addedRef.current = true;
     addItem(item, quantity, notes, itemCustomerName);
     setAddedToCart(true);
-    window.setTimeout(() => onOpenChange(false), 1500);
+    closeTimer.current = window.setTimeout(() => onOpenChange(false), 900);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-white/10 bg-background/95 shadow-[0_24px_90px_-48px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:max-w-[620px]">
+      <DialogContent onOpenAutoFocus={(event) => {
+        if (modalTitle.current) {
+          event.preventDefault();
+          modalTitle.current.focus({ preventScroll: true });
+        }
+      }} className="max-h-[calc(100dvh_-_1rem)] w-[calc(100%_-_1rem)] overflow-y-auto rounded-xl border-white/15 bg-[#17110e] p-4 sm:p-6 shadow-[0_24px_90px_-48px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:max-w-[620px]">
         {addedToCart ? (
           <div className="py-8 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <span className="font-display text-2xl text-primary">OK</span>
             </div>
-            <h2 className="mb-2 text-xl font-semibold text-foreground">
+            <DialogTitle className="mb-2 text-xl font-semibold text-foreground">
               {t("addToCart.successTitle")}
-            </h2>
-            <p className="text-muted-foreground">{t("addToCart.successBody")}</p>
+            </DialogTitle>
+            <DialogDescription>{t("addToCart.successBody")}</DialogDescription>
           </div>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{t("addToCart.title")}</DialogTitle>
+              <DialogTitle ref={modalTitle} tabIndex={-1} className="text-left focus:outline-none">{t("addToCart.title")}</DialogTitle>
+              <DialogDescription className="sr-only">{item.name}</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-5 py-2 sm:py-4">
               <div className="overflow-hidden rounded-[1.5rem] bg-muted/20">
-                <div className="aspect-[16/10] w-full max-h-[19rem]">
+                <div className="aspect-[2/1] w-full max-h-[13rem]">
                   <img
                     src={item.image}
                     alt={item.name}

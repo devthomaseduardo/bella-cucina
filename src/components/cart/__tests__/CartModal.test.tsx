@@ -28,7 +28,7 @@ describe("checkout de demonstração", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adicionar pizza", hidden: true }));
     fireEvent.change(screen.getByLabelText("Número da mesa"), { target: { value: "7" } });
     fireEvent.change(screen.getByLabelText("Seu nome"), { target: { value: "Ana" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simular pedido" }));
     expect(await screen.findByRole("heading", { name: "Pedido de demonstração" })).toBeVisible();
     expect(screen.getByText(/Nada foi enviado à cozinha/)).toBeVisible();
     expect(JSON.parse(window.localStorage.getItem("cart")!)).toEqual([]);
@@ -37,7 +37,7 @@ describe("checkout de demonstração", () => {
   it("não envia sem nome e mesa", () => {
     render(<CartProvider><Shopper /></CartProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Adicionar pizza" }));
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simular pedido" }));
     expect(screen.queryByRole("heading", { name: "Pedido de demonstração" })).not.toBeInTheDocument();
   });
 });
