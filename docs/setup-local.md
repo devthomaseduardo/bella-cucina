@@ -1,81 +1,79 @@
-# Setup local completo
+# Setup local e homologação
 
-Para rodar QR, painéis e tempo real, você precisa de um projeto Supabase. Pode ser um projeto na nuvem (plano grátis) ou o Supabase local via CLI.
+[Voltar ao README](../README.md) · [Operação](operacao.md) · [Deploy](deploy.md)
 
-## Pré-requisitos
+## Escolha o ambiente
 
-- Node.js 20+
-- Conta no [Supabase](https://supabase.com), ou a [Supabase CLI](https://supabase.com/docs/guides/cli) com Docker
+| Objetivo | Ambiente |
+| --- | --- |
+| Abrir a interface e simular pedidos e reservas | Node.js 22 + npm, sem variáveis do Supabase |
+| Exercitar o QR, os painéis e a conta ao vivo | Supabase CLI com Docker ou projeto Supabase dedicado a testes |
+| Conferir a publicação | Ambiente de homologação antes de apontar para produção |
 
-## 1. Subir o Supabase local
-
-```bash
-npm install
-npm run db:start      # sobe Postgres, Auth, Realtime e aplica migrations + seed
-```
-
-A configuração está em [`supabase/config.toml`](../supabase/config.toml): login anônimo ligado (clientes da mesa) e login por e-mail (equipe).
-
-O seed é gerado a partir de `src/data/italian-menu.ts`. Depois de mudar o cardápio estático, rode:
-
-```bash
-npm run db:seed:generate
-npm run db:reset      # recria o banco com migrations + seed
-```
-
-## 2. Variáveis
-
-Crie `.env.local` (já ignorado pelo git) com as chaves locais que o `db:start` imprime:
-
-```bash
-VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=<ANON_KEY>
-```
-
-## 3. Rodar
-
-```bash
-npm run dev
-```
-
-## 4. Contas da equipe (só no ambiente local)
-
-| E-mail | Papel | Senha |
-|--------|-------|-------|
-| `admin@bellacucina.local` | admin | `bella123` |
-| `garcom@bellacucina.local` | waiter | `bella123` |
-| `cozinha@bellacucina.local` | kitchen | `bella123` |
-
-Só contas listadas em `staff_members` têm acesso aos painéis. Quem se cadastrar sozinho não vê nada.
-
-## 5. Testar o fluxo de ponta a ponta
-
-1. Pegue o token de uma mesa:
-   ```sql
-   select number, qr_token from restaurant_tables order by number::int limit 3;
-   ```
-2. Numa aba anônima, abra `http://localhost:5173/cardapio?token=<qr_token>` e faça um pedido.
-3. Em outra aba, abra `/garcom`, entre com o usuário da equipe e aprove o pedido.
-4. Em `/cozinha`, marque os pratos como prontos. Em `/salao`, entregue e feche a mesa.
-5. Volte à aba do cliente: a conta acompanha cada mudança em tempo real.
-
-## 6. Validar sem banco
+### Demo, sem Supabase
 
 ```bash
 npm ci
-npm run lint
-npm test
-npm run build
 npm run dev
 ```
 
-Sem as duas variáveis do Supabase, o cardápio usa dados estáticos.
-O checkout fica só no navegador e informa que a cozinha não recebeu o pedido.
-A reserva também é explicitamente simulada, sem enviar ou salvar os dados pessoais.
-Com banco configurado, o checkout precisa de sessão válida pelo QR; falhas do banco
-não são convertidas em pedidos de demonstração. Os horários de reserva seguem
-`America/Sao_Paulo` e são solicitações pendentes, não disponibilidade em tempo real.
+Abra o endereço do Vite. Em `/cardapio` é possível editar itens e simular o checkout, sem acionar a cozinha. Em `/menu#reservations`, a simulação de reserva não envia nem armazena os dados do formulário. Se já existe um `.env.local` neste checkout, confirme que nenhuma das variáveis do Supabase está sendo herdada do ambiente antes de testar a demo.
 
-Os testes cobrem os dois modos com banco simulado, incluindo horários passados
-e edição de pratos por pessoa. Para confirmar QR, Realtime e os painéis da equipe
-no banco de verdade, execute o roteiro da seção 5 em ambiente de teste.
+### Ambiente integrado
+
+1. Instale as dependências com `npm ci` e inicie o Docker.
+2. Execute `npm run db:start`. A CLI sobe os serviços locais e usa [supabase/config.toml](../supabase/config.toml), migrations e seed. O seed inclui mesas e contas de teste.
+3. Crie `.env.local` com o endereço e a chave **pública** impressos pela CLI:
+
+   ```dotenv
+   VITE_SUPABASE_URL=http://127.0.0.1:54321
+   VITE_SUPABASE_ANON_KEY=<chave pública local>
+   ```
+
+4. Rode `npm run dev`. Reinicie o Vite se editar as variáveis.
+5. Para encerrar os serviços, execute `npm run db:stop`.
+
+Se usar Supabase hospedado, use um projeto descartável separado, aplique as migrations, configure o login anônimo e cadastre os usuários de teste com vínculo em `staff_members`. **Não use dados reais, credenciais de produção ou a chave de serviço no navegador.**
+
+| E-mail do seed local | Papel |
+| --- | --- |
+| `admin@bellacucina.local` | `admin` |
+| `garcom@bellacucina.local` | `waiter` |
+| `cozinha@bellacucina.local` | `kitchen` |
+
+A senha de demonstração está no [gerador do seed](../scripts/generate-seed.mjs). Não a reutilize em hospedagem. Após alterar o [cardápio de referência](../src/data/italian-menu.ts), regenere com `npm run db:seed:generate`. Para reaplicar migrations e seed, `npm run db:reset` **recria o banco local e apaga os dados locais**.
+
+## Testar o fluxo de ponta a ponta
+
+Em ambiente descartável, use dois perfis isolados de cliente (duas abas da mesma janela privada compartilham a sessão de login) e um terceiro perfil para a equipe. Consulte um token de teste no SQL Editor:
+
+```sql
+select number, qr_token
+from restaurant_tables
+where active
+order by number::int
+limit 3;
+```
+
+| Etapa | Ação | O que observar |
+| --- | --- | --- |
+| 1. Entrada | Dois clientes abrem `/cardapio?token=<token-de-teste>` com o mesmo QR | Cada navegador entra com uma identidade anônima ao enviar o pedido |
+| 2. Pedidos | Cada cliente pede o mesmo prato com nome e observação próprios | A conta mostra as duas linhas da mesma sessão, com quantidades e valores coerentes |
+| 3. Preparo | Em `/garcom`, aprovar; em `/cozinha`, preparar e marcar pronto | Os pratos mantêm nome do convidado e observação; a conta atualiza sem recarregar |
+| 4. Entrega | Em `/salao`, entregar os pratos e fechar a sessão | As telas refletem entrega e encerramento; o sistema não cobra pagamento |
+| 5. Mesa seguinte | Em um novo perfil, reabrir o QR e enviar um pedido fictício | Apenas o novo pedido aparece na nova sessão |
+| 6. Reserva | Em `/menu#reservations`, enviar dados fictícios para horário futuro válido | O banco recebe uma linha `pending`; a interface não promete vaga confirmada |
+| 7. Falhas | Testar pedido sem QR e indisponibilidade do banco antes do envio | Mostrar o erro, manter o carrinho e não exibir sucesso demo |
+
+No teste de falha de rede, se o erro vier **depois** de o servidor receber o pedido, confira a conta e a fila antes de reenviar. O formulário bloqueia clique duplo, mas o servidor ainda não garante deduplicação. Registre o ambiente, a revisão testada e os resultados na [issue de homologação #14](https://github.com/devthomaseduardo/bella-cucina/issues/14).
+
+## Checagens automatizadas
+
+```bash
+npm run lint
+npm test
+npm run build
+npm audit --audit-level=high
+```
+
+O build também roda a checagem de tipos. Os testes automatizados da aplicação verificam rotas, carrinho e regras de reserva, incluindo cenários com respostas simuladas. Eles não substituem os passos com Auth, banco e Realtime reais.
