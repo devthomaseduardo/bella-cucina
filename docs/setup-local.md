@@ -58,3 +58,24 @@ Só contas listadas em `staff_members` têm acesso aos painéis. Quem se cadastr
 3. Em outra aba, abra `/garcom`, entre com o usuário da equipe e aprove o pedido.
 4. Em `/cozinha`, marque os pratos como prontos. Em `/salao`, entregue e feche a mesa.
 5. Volte à aba do cliente: a conta acompanha cada mudança em tempo real.
+
+## 6. Validar sem banco
+
+```bash
+npm ci
+npm run lint
+npm test
+npm run build
+npm run dev
+```
+
+Sem as duas variáveis do Supabase, o cardápio usa dados estáticos.
+O checkout fica só no navegador e informa que a cozinha não recebeu o pedido.
+A reserva também é explicitamente simulada, sem enviar ou salvar os dados pessoais.
+Com banco configurado, o checkout precisa de sessão válida pelo QR; falhas do banco
+não são convertidas em pedidos de demonstração. Os horários de reserva seguem
+`America/Sao_Paulo` e são solicitações pendentes, não disponibilidade em tempo real.
+
+Os testes cobrem os dois modos com banco simulado, incluindo horários passados
+e edição de pratos por pessoa. Para confirmar QR, Realtime e os painéis da equipe
+no banco de verdade, execute o roteiro da seção 5 em ambiente de teste.

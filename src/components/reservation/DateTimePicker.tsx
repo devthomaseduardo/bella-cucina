@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { isReservationTimeAvailable, restaurantCalendarToday } from "@/lib/reservations";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,14 +18,14 @@ interface DateTimePickerProps {
 const BASE_SLOTS: TimeSlot[] = [
   { id: "1130", time: "11:30", available: true },
   { id: "1200", time: "12:00", available: true },
-  { id: "1230", time: "12:30", available: false },
+  { id: "1230", time: "12:30", available: true },
   { id: "1300", time: "13:00", available: true },
   { id: "1330", time: "13:30", available: true },
   { id: "1730", time: "17:30", available: true },
   { id: "1800", time: "18:00", available: true },
   { id: "1830", time: "18:30", available: true },
   { id: "1900", time: "19:00", available: true },
-  { id: "1930", time: "19:30", available: false },
+  { id: "1930", time: "19:30", available: true },
   { id: "2000", time: "20:00", available: true },
   { id: "2030", time: "20:30", available: true },
 ];
@@ -37,22 +37,12 @@ const DateTimePicker = ({
 }: DateTimePickerProps) => {
   const date = selectedDate;
   const timeSlot = selectedTimeSlot ?? null;
-  const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
-
-  useEffect(() => {
-    setAvailableTimeSlots(date ? BASE_SLOTS : []);
-  }, [date]);
-
-  const selectedTimeIsValid = useMemo(() => {
-    if (!timeSlot) return false;
-    return availableTimeSlots.some((slot) => slot.id === timeSlot.id && slot.available);
-  }, [availableTimeSlots, timeSlot]);
-
-  const today = useMemo(() => {
-    const value = new Date();
-    value.setHours(0, 0, 0, 0);
-    return value;
-  }, []);
+  const now = new Date();
+  const availableTimeSlots = date ? BASE_SLOTS.map((slot) => ({
+    ...slot, available: isReservationTimeAvailable(date, slot.time, now),
+  })) : [];
+  const selectedTimeIsValid = availableTimeSlots.some((slot) => slot.id === timeSlot?.id && slot.available);
+  const today = restaurantCalendarToday(now);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
@@ -64,6 +54,7 @@ const DateTimePicker = ({
         <div className="overflow-hidden bg-muted/20 p-2 sm:p-3">
           <Calendar
             mode="single"
+            defaultMonth={today}
             selected={date}
             onSelect={(newDate) => onDateTimeSelect(newDate, null)}
             disabled={(candidate) => {
@@ -113,7 +104,7 @@ const DateTimePicker = ({
 
         {date && !timeSlot && (
           <p className="mt-5 text-sm leading-6 text-muted-foreground">
-            Os horários indisponíveis permanecem visíveis para deixar a ocupação clara.
+            Os horários são de São Paulo. A disponibilidade da mesa é confirmada pela equipe.
           </p>
         )}
 

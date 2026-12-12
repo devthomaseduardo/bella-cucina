@@ -1,13 +1,14 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
-import AdminPage from "@/components/admin/AdminPage";
 import Home from "./components/home";
-import KitchenPage from "@/components/kitchen/KitchenPage";
 import LanguageSelectPage from "@/components/landing/LanguageSelectPage";
 import MenuPage from "@/components/menu/MenuPage";
-import SalonPage from "@/components/salon/SalonPage";
-import WaiterPage from "@/components/waiter/WaiterPage";
+
+const AdminPage = lazy(() => import("@/components/admin/AdminPage"));
+const KitchenPage = lazy(() => import("@/components/kitchen/KitchenPage"));
+const SalonPage = lazy(() => import("@/components/salon/SalonPage"));
+const WaiterPage = lazy(() => import("@/components/waiter/WaiterPage"));
 
 function App() {
   return (

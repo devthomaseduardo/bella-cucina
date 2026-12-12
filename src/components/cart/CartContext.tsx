@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   ensureCustomerTableSession,
+  hasSupabaseConfig,
   type CustomerTableSession,
 } from "@/lib/table-session";
 
@@ -47,9 +48,9 @@ interface CartContextType {
     notes?: string,
     customerName?: string,
   ) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  updateNotes: (id: string, notes: string) => void;
+  removeItem: (id: string, guest?: string) => void;
+  updateQuantity: (id: string, quantity: number, guest?: string) => void;
+  updateNotes: (id: string, notes: string, guest?: string) => void;
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
@@ -81,9 +82,11 @@ export const useCart = () => {
 const generateOrderId = () =>
   Math.floor(1000 + Math.random() * 9000).toString();
 
-const hasSupabaseConfig = Boolean(
-  import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY,
-);
+export const cartLineKey = (id: string, guest?: string) =>
+  JSON.stringify([id, guest || ""]);
+
+const isCartLine = (item: CartItem, id: string, guest?: string) =>
+  item.id === id && (item.customerName || "") === (guest || "");
 
 
 const readLocalStorage = (key: string) => {
@@ -192,9 +195,9 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const removeItem = (id: string) => {
-    const itemToRemove = items.find((item) => item.id === id);
-    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
+  const removeItem = (id: string, guest?: string) => {
+    const itemToRemove = items.find((item) => isCartLine(item, id, guest));
+    setItems((prevItems) => prevItems.filter((item) => !isCartLine(item, id, guest)));
     if (itemToRemove) {
       setSuccessMessage(`${itemToRemove.name} removido do pedido`);
       setShowSuccessToast(true);
@@ -202,19 +205,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const updateQuantity = (id: string, quantity: number) => {
+  const updateQuantity = (id: string, quantity: number, guest?: string) => {
+    if (!Number.isSafeInteger(quantity)) return;
     if (quantity <= 0) {
-      removeItem(id);
+      removeItem(id, guest);
       return;
     }
     setItems((prevItems) =>
-      prevItems.map((item) => (item.id === id ? { ...item, quantity } : item)),
+      prevItems.map((item) => (isCartLine(item, id, guest) ? { ...item, quantity } : item)),
     );
   };
 
-  const updateNotes = (id: string, notes: string) => {
+  const updateNotes = (id: string, notes: string, guest?: string) => {
     setItems((prevItems) =>
-      prevItems.map((item) => (item.id === id ? { ...item, notes } : item)),
+      prevItems.map((item) => (isCartLine(item, id, guest) ? { ...item, notes } : item)),
     );
     setSuccessMessage("Observações atualizadas");
     setShowSuccessToast(true);
@@ -246,7 +250,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!hasSupabaseConfig) return createLocalOrder();
 
     const tableSession = await ensureCustomerTableSession(orderData.customerName);
-    if (!tableSession) return createLocalOrder();
+    if (!tableSession) throw new Error("Não foi possível iniciar a sessão da mesa.");
     setCurrentTableSession(tableSession);
 
     // Prices and totals are computed by the database from menu_items.
@@ -262,11 +266,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (error) throw error;
+    if (typeof orderId !== "string" || !orderId) throw new Error("O pedido não foi confirmado.");
 
     const now = new Date();
     const newOrder: Order = {
       ...orderData,
-      id: orderId as string,
+      id: orderId,
       tableNumber: tableSession.tableNumber,
       sessionId: tableSession.sessionId,
       guestId: tableSession.guestId,

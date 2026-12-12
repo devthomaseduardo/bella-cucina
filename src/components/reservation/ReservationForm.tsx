@@ -1,7 +1,7 @@
 import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import * as z from "zod";
+import { reservationSchema, type ReservationValues } from "@/lib/reservations";
 
 import {
   Form,
@@ -16,18 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: "Informe um nome com pelo menos 2 caracteres." }),
-  email: z.string().email({ message: "Informe um e-mail válido." }),
-  phone: z.string().min(10, { message: "Informe um telefone válido." }),
-  partySize: z.string().min(1, { message: "Informe o número de pessoas." }),
-  specialRequests: z.string().optional(),
-});
-
-type ReservationFormValues = z.infer<typeof formSchema>;
-
 interface ReservationFormProps {
-  onSubmit?: (values: ReservationFormValues) => void;
+  onSubmit?: (values: ReservationValues) => void | Promise<void>;
+  submitting?: boolean;
   selectedDate?: Date;
   selectedTime?: string;
 }
@@ -37,11 +28,12 @@ const fieldClass =
 
 const ReservationForm = ({
   onSubmit,
+  submitting = false,
   selectedDate = new Date(),
   selectedTime = "19:00",
 }: ReservationFormProps) => {
-  const form = useForm<ReservationFormValues>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<ReservationValues>({
+    resolver: zodResolver(reservationSchema),
     defaultValues: {
       name: "",
       email: "",
@@ -147,7 +139,7 @@ const ReservationForm = ({
             )}
           />
 
-          <Button type="submit" className="mt-2 w-full sm:w-auto sm:px-8">
+          <Button type="submit" disabled={submitting} className="mt-2 w-full sm:w-auto sm:px-8">
             Enviar solicitação
           </Button>
         </form>
