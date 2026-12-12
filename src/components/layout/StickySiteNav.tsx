@@ -151,14 +151,14 @@ export function StickySiteNav() {
     else navigate(`${HOME_PATH}#reservations`);
   };
 
-  const barVisible = !hidden || mobileOpen;
+  const barVisible = !onHome || !hidden || mobileOpen;
 
   return (
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-[transform,background-color,box-shadow] duration-300",
         barVisible ? "translate-y-0" : "-translate-y-full",
-        scrolled
+        (scrolled || !onHome)
           ? "border-b border-white/10 bg-[#0b0706]/85 shadow-[0_12px_40px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl"
           : "bg-gradient-to-b from-black/60 to-transparent",
       )}

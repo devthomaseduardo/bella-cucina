@@ -7,6 +7,7 @@ import { useCart } from "@/components/cart/CartContext";
 import WaiterButton from "@/components/waiter/WaiterButton";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { hasSupabaseConfig } from "@/lib/table-session";
 
 type FloatingActionsProps = {
   className?: string;
@@ -42,14 +43,14 @@ const FloatingActions = ({
         <button
           type="button"
           onClick={() => setAccountOpen(true)}
-          className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 text-white transition hover:bg-white/[0.12] sm:h-10 sm:border-white/10 sm:bg-black/[0.72] sm:px-3.5 sm:shadow-xl sm:backdrop-blur-xl sm:hover:-translate-y-0.5 sm:hover:bg-black/85"
+          className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-3 text-white transition hover:bg-white/[0.12] sm:h-10 sm:border-white/10 sm:bg-black/[0.72] sm:px-3.5 sm:shadow-xl sm:backdrop-blur-xl sm:hover:-translate-y-0.5 sm:hover:bg-black/85"
           aria-label="Abrir conta da mesa"
         >
           <ReceiptText className="h-4 w-4 text-primary" aria-hidden />
           <span className="text-sm font-semibold sm:hidden">Conta</span>
           <span className="hidden text-xs font-semibold sm:inline">Minha conta</span>
           <span className="hidden text-xs uppercase tracking-[0.12em] text-white/55 sm:inline">
-            ao vivo
+            {hasSupabaseConfig ? "ao vivo" : "demo"}
           </span>
         </button>
 
@@ -57,10 +58,10 @@ const FloatingActions = ({
           type="button"
           onClick={() => setCartOpen(true)}
           className={cn(
-            "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-full px-4 transition-all sm:h-11 sm:min-w-[11rem] sm:flex-none sm:px-3.5",
+            "flex h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 transition-all sm:h-11 sm:min-w-[11rem] sm:flex-none sm:px-3.5",
             "sm:hover:-translate-y-0.5 active:translate-y-0",
             hasItems
-              ? "bg-primary text-primary-foreground shadow-[0_18px_60px_-24px_hsl(var(--primary))] hover:bg-primary/90"
+              ? "bg-[#a33225] text-white hover:bg-[#84291e]"
               : "border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12] sm:border-white/10 sm:bg-black/[0.68] sm:shadow-xl sm:backdrop-blur-xl",
           )}
           aria-label={hasItems ? `Ver pedido, ${itemLabel}, ${formatPrice(totalPrice)}` : "Abrir pedido"}
@@ -77,7 +78,7 @@ const FloatingActions = ({
             {hasItems ? "Ver pedido" : "Seu pedido"}
           </span>
           {hasItems && (
-            <span className="ml-auto shrink-0 rounded-full bg-black/[0.16] px-2.5 py-1 text-xs font-semibold">
+            <span className="ml-auto shrink-0 rounded-md bg-black/[0.22] px-1.5 py-1 text-xs font-semibold">
               {formatPrice(totalPrice)}
             </span>
           )}
