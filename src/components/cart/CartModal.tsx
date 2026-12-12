@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { CheckCircle2, Edit, Minus, Plus, ReceiptText, Trash2, User, X } from "lucide-react";
 
-import { useCart, type CartItem } from "./CartContext";
+import { cartLineKey, useCart, type CartItem } from "./CartContext";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +54,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
   const [localCustomerName, setLocalCustomerName] = useState(customerName || "");
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedItems, setSubmittedItems] = useState<CartItem[]>([]);
   const [submittedTotal, setSubmittedTotal] = useState(0);
@@ -64,18 +65,18 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
     window.setTimeout(() => setShowSuccessToast(false), 3000);
   };
 
-  const handleUpdateNotes = (id: string) => {
-    updateNotes(id, itemNotes);
+  const handleUpdateNotes = (item: CartItem) => {
+    updateNotes(item.id, itemNotes, item.customerName);
     setEditingItemId(null);
   };
 
   const startEditingNotes = (item: CartItem) => {
-    setEditingItemId(item.id);
+    setEditingItemId(cartLineKey(item.id, item.customerName));
     setItemNotes(item.notes || "");
   };
 
   const handleCheckout = async () => {
-    if (isSubmitting) return;
+    if (submittingRef.current || items.length === 0) return;
     if (requiresQr) {
       notify("Escaneie o QR code da sua mesa para fazer o pedido.");
       return;
@@ -97,6 +98,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
     const snapshot = items.map((item) => ({ ...item }));
     const snapshotTotal = totalPrice;
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
       const orderId = await addOrder({
@@ -111,6 +113,8 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
       setSubmittedTotal(snapshotTotal);
       setCreatedOrderId(orderId);
       setOrderSuccess(true);
+      clearCart();
+      setShowSuccessToast(false);
     } catch (error) {
       console.error("Failed to place order", error);
       notify(
@@ -119,12 +123,12 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
           : "Não foi possível enviar o pedido. Tente novamente ou chame o garçom.",
       );
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const finishConfirmation = () => {
-    clearCart();
     setOrderSuccess(false);
     setCreatedOrderId(null);
     setSubmittedItems([]);
@@ -133,7 +137,11 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => {
+      if (submittingRef.current) return;
+      if (!next && orderSuccess) finishConfirmation();
+      else onOpenChange(next);
+    }}>
       <DialogContent className="flex max-h-[92vh] flex-col border-white/10 bg-background/95 shadow-[0_24px_90px_-48px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:max-w-[620px]">
         {orderSuccess ? (
           <div className="flex min-h-0 flex-col py-2">
@@ -141,10 +149,12 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <CheckCircle2 className="h-7 w-7" aria-hidden />
               </div>
-              <h2 className="font-display text-3xl text-foreground">Pedido enviado</h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                A equipe já recebeu seu pedido. Acompanhe o preparo em Minha conta.
-              </p>
+              <DialogTitle className="font-display text-3xl text-foreground">{hasSupabaseConfig ? "Pedido enviado" : "Pedido de demonstração"}</DialogTitle>
+              <DialogDescription className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+                {hasSupabaseConfig
+                  ? "A equipe já recebeu seu pedido. Acompanhe o preparo em Minha conta."
+                  : "O pedido ficou neste navegador. Nada foi enviado à cozinha."}
+              </DialogDescription>
             </div>
 
             {createdOrderId && (
@@ -160,7 +170,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                     </p>
                   </div>
                   <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-amber-100">
-                    Aguardando confirmação
+                    {hasSupabaseConfig ? "Aguardando confirmação" : "Não enviado"}
                   </span>
                 </div>
 
@@ -291,6 +301,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                         <Label htmlFor="tableNumber">Número da mesa</Label>
                         <Input
                           id="tableNumber"
+                          disabled={isSubmitting}
                           value={localTableNumber}
                           onChange={(event) => setLocalTableNumber(event.target.value)}
                           placeholder="Ex.: 12"
@@ -307,6 +318,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                     <div className="relative mt-1">
                       <Input
                         id="customerName"
+                        disabled={isSubmitting}
                         value={localCustomerName}
                         onChange={(event) => setLocalCustomerName(event.target.value)}
                         placeholder="Ex.: Thomas"
@@ -322,7 +334,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                     {items.map((item) => {
                       const details = getMenuItemDetails(item.id);
                       return (
-                        <div key={`${item.id}-${item.customerName || "item"}`} className="border-b border-white/10 pb-4">
+                        <div key={cartLineKey(item.id, item.customerName)} className="border-b border-white/10 pb-4">
                           <div className="flex gap-3">
                             <img src={item.image} alt={item.name} className="h-20 w-20 shrink-0 rounded-2xl object-cover" />
                             <div className="min-w-0 flex-1">
@@ -334,7 +346,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                                     {item.customerName ? ` · Para ${item.customerName}` : ""}
                                   </p>
                                 </div>
-                                <Button variant="ghost" size="icon" className="-mr-2 -mt-2 shrink-0" onClick={() => removeItem(item.id)} aria-label={`Remover ${item.name}`}>
+                                <Button variant="ghost" size="icon" disabled={isSubmitting} className="-mr-2 -mt-2 shrink-0" onClick={() => removeItem(item.id, item.customerName)} aria-label={`Remover ${item.name}`}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               </div>
@@ -345,7 +357,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                                 </p>
                               )}
 
-                              {editingItemId === item.id ? (
+                              {editingItemId === cartLineKey(item.id, item.customerName) ? (
                                 <div className="mt-2">
                                   <Textarea
                                     value={itemNotes}
@@ -357,7 +369,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                                     <Button variant="ghost" size="sm" onClick={() => setEditingItemId(null)}>
                                       <X className="mr-1 h-4 w-4" /> Cancelar
                                     </Button>
-                                    <Button size="sm" onClick={() => handleUpdateNotes(item.id)}>Salvar</Button>
+                                    <Button size="sm" disabled={isSubmitting} onClick={() => handleUpdateNotes(item)}>Salvar</Button>
                                   </div>
                                 </div>
                               ) : (
@@ -373,7 +385,8 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                                         variant="outline"
                                         size="icon"
                                         className="h-9 w-9"
-                                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                        disabled={isSubmitting}
+                                        onClick={() => updateQuantity(item.id, item.quantity - 1, item.customerName)}
                                         aria-label={`Diminuir ${item.name}`}
                                       >
                                         <Minus className="h-4 w-4" />
@@ -383,7 +396,8 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                                         variant="outline"
                                         size="icon"
                                         className="h-9 w-9"
-                                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                        disabled={isSubmitting}
+                                        onClick={() => updateQuantity(item.id, item.quantity + 1, item.customerName)}
                                         aria-label={`Aumentar ${item.name}`}
                                       >
                                         <Plus className="h-4 w-4" />
@@ -417,6 +431,7 @@ const CartModal: React.FC<CartModalProps> = ({ open, onOpenChange }) => {
                     </Button>
                     <Button
                       variant="outline"
+                      disabled={isSubmitting}
                       onClick={() => clearCart()}
                       className="w-full rounded-full border-white/10 bg-white/[0.04]"
                     >

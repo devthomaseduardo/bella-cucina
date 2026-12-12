@@ -51,6 +51,22 @@ describe("CartContext", () => {
     expect(result.current.items).toHaveLength(2);
   });
 
+  it("edits and removes only the selected guest's dish", () => {
+    const { result } = renderCart();
+    act(() => {
+      result.current.addItem(pizza, 1, "", "Ana");
+      result.current.addItem(pizza, 2, "sem alho", "Bruno");
+      result.current.updateQuantity("pizza", 3, "Ana");
+      result.current.updateNotes("pizza", "sem manjericão", "Ana");
+    });
+    expect(result.current.items).toMatchObject([
+      { customerName: "Ana", quantity: 3, notes: "sem manjericão" },
+      { customerName: "Bruno", quantity: 2, notes: "sem alho" },
+    ]);
+    act(() => result.current.removeItem("pizza", "Ana"));
+    expect(result.current.items).toMatchObject([{ customerName: "Bruno", quantity: 2 }]);
+  });
+
   it("removes an item when quantity drops to zero", () => {
     const { result } = renderCart();
 

@@ -3,7 +3,7 @@ import { Check, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DateTimePicker from "./DateTimePicker";
 import ReservationForm from "./ReservationForm";
-import { supabase } from "@/lib/supabase";
+import { requestReservation, type ReservationResult, type ReservationValues } from "@/lib/reservations";
 import { motion, useReducedMotion } from "framer-motion";
 
 interface ReservationSectionProps {
@@ -22,10 +22,12 @@ const ReservationSection = ({
   const shouldReduceMotion = useReducedMotion();
   const [step, setStep] = React.useState(1);
   const [submitting, setSubmitting] = React.useState(false);
+  const submitLock = React.useRef(false);
   const [submitError, setSubmitError] = React.useState("");
   const [confirmation, setConfirmation] = React.useState<{
     name?: string;
     partySize?: string;
+    result: ReservationResult;
   } | null>(null);
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>();
   const [selectedTimeSlot, setSelectedTimeSlot] = React.useState<{
@@ -43,45 +45,21 @@ const ReservationSection = ({
     setSubmitError("");
   };
 
-  const handleSubmit = async (values: Record<string, unknown>) => {
-    if (!selectedDate || !selectedTimeSlot?.time || submitting) return;
+  const handleSubmit = async (values: ReservationValues) => {
+    if (!selectedDate || !selectedTimeSlot?.available || submitLock.current) return;
 
+    submitLock.current = true;
     setSubmitting(true);
     setSubmitError("");
 
     try {
-      const [hours, minutes] = selectedTimeSlot.time.split(":").map(Number);
-      const reservationDate = new Date(selectedDate);
-      reservationDate.setHours(hours, minutes, 0, 0);
-
-      const payload = {
-        customer_name: String(values.name || ""),
-        customer_email: String(values.email || ""),
-        customer_phone: String(values.phone || ""),
-        party_size: Number(values.partySize || 2),
-        datetime_iso: reservationDate.toISOString(),
-        special_requests: String(values.specialRequests || ""),
-        status: "pending",
-      };
-
-      const hasSupabaseConfig = Boolean(
-        import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY,
-      );
-
-      if (hasSupabaseConfig) {
-        const { error } = await supabase.from("reservations").insert(payload);
-        if (error) throw error;
-      }
-
-      setConfirmation({
-        name: typeof values.name === "string" ? values.name : undefined,
-        partySize: typeof values.partySize === "string" ? values.partySize : undefined,
-      });
+      const result = await requestReservation(values, selectedDate, selectedTimeSlot.time);
+      setConfirmation({ name: values.name, partySize: values.partySize, result });
       setStep(3);
-    } catch (error) {
-      console.error("Falha ao criar reserva", error);
-      setSubmitError("Não foi possível enviar a reserva agora. Revise os dados e tente novamente.");
+    } catch {
+      setSubmitError("Não foi possível enviar a reserva. Verifique o horário e tente novamente.");
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   };
@@ -173,7 +151,7 @@ const ReservationSection = ({
                     <Button
                       type="button"
                       onClick={() => selectedDate && selectedTimeSlot && setStep(2)}
-                      disabled={!selectedDate || !selectedTimeSlot}
+                      disabled={!selectedDate || !selectedTimeSlot?.available}
                       className="w-full rounded-full sm:w-auto sm:px-7"
                     >
                       Continuar
@@ -189,19 +167,20 @@ const ReservationSection = ({
                       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Dados da reserva</p>
                       <h3 className="mt-2 font-display text-3xl text-foreground">Só precisamos do essencial.</h3>
                     </div>
-                    <Button type="button" variant="ghost" onClick={() => setStep(1)} className="w-fit rounded-full px-0 text-muted-foreground hover:bg-transparent hover:text-foreground">
+                    <Button type="button" variant="ghost" onClick={() => setStep(1)} disabled={submitting} className="w-fit rounded-full px-0 text-muted-foreground hover:bg-transparent hover:text-foreground">
                       Alterar horário
                     </Button>
                   </div>
 
                   <ReservationForm
                     onSubmit={handleSubmit}
+                    submitting={submitting}
                     selectedDate={selectedDate}
                     selectedTime={selectedTimeSlot?.time}
                   />
 
                   {submitting && <p className="mt-4 text-sm text-muted-foreground">Enviando sua solicitação...</p>}
-                  {submitError && <p className="mt-4 text-sm leading-6 text-destructive">{submitError}</p>}
+                  {submitError && <p role="alert" className="mt-4 text-sm leading-6 text-destructive">{submitError}</p>}
                 </>
               )}
 
@@ -210,12 +189,14 @@ const ReservationSection = ({
                   <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground">
                     <Check className="h-5 w-5" aria-hidden />
                   </span>
-                  <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Solicitação enviada</p>
+                  <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em] text-primary">{confirmation?.result === "demo" ? "Simulação concluída" : "Solicitação enviada"}</p>
                   <h3 className="mt-2 max-w-[12ch] font-display text-4xl leading-tight text-foreground sm:text-5xl">
-                    Agora a equipe confirma os detalhes.
+                    {confirmation?.result === "demo" ? "Nenhuma reserva foi enviada." : "Agora a equipe confirma os detalhes."}
                   </h3>
                   <p className="mt-4 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-                    {confirmation?.name ? `${confirmation.name}, sua solicitação foi registrada.` : "Sua solicitação foi registrada."} A reserva permanece pendente até a confirmação da casa.
+                    {confirmation?.result === "demo"
+                      ? "Este site está no modo demonstração. Os dados não foram enviados ao restaurante."
+                      : `${confirmation?.name ? confirmation.name + ", sua" : "Sua"} solicitação foi registrada. A reserva permanece pendente até a confirmação da casa.`}
                   </p>
 
                   {selectedDate && selectedTimeSlot && (
